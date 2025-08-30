@@ -19,6 +19,6 @@
     "code-runner.executorMap": {},
     "code-runner.languageIdToFileExtensionMap": {},
     "C_Cpp.errorSquiggles": "disabled",
-    "C_Cpp.intelliSenseEngine": "disabled",
+    "C_Cpp.intelliSenseEngine": "enabled",
     "cortex-debug.variableUseNaturalFormat": true
 }

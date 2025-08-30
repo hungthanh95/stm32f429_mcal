@@ -19,6 +19,24 @@ extern "C" {
 /* Module ID for MCU */
 #define MODULE_ID_MCU                   101U
 
+/* Development error detection */
+#ifndef MCU_DEV_ERROR_DETECT
+#define MCU_DEV_ERROR_DETECT            STD_ON  /* Enable/Disable development error detection */
+#endif
+
+/* Version info API */
+#ifndef MCU_VERSION_INFO_API
+#define MCU_VERSION_INFO_API            STD_ON  /* Enable/Disable version info API */
+#endif
+/**
+ * @brief Get version information
+ * @param versioninfo Pointer to version info struct
+ * @requirement SWS_Mcu_00124 - The function Mcu_GetVersionInfo shall return the version information of this module
+ */
+#if (MCU_VERSION_INFO_API == STD_ON)
+void Mcu_GetVersionInfo(Std_VersionInfoType *versioninfo);
+#endif
+
 /* MCU Error Codes */
 #define MCU_E_PARAM_CONFIG              0x0AU
 #define MCU_E_PARAM_CLOCK               0x0BU
@@ -111,6 +129,36 @@ void Mcu_PerformReset(void);
  * @brief Error Handler
  */
 void Error_Handler(void);
+
+/**
+ * @brief Initialize RAM section (not implemented, stub for SWS_Mcu_00016)
+ */
+Std_ReturnType Mcu_InitRamSection(uint8_t RamSection);
+
+/**
+ * @brief Get PLL status (not implemented, stub for SWS_Mcu_00018)
+ */
+uint8_t Mcu_GetPllStatus(void);
+
+/**
+ * @brief Get raw reset value (SWS_Mcu_00025)
+ */
+uint32_t Mcu_GetResetRawValue(void);
+
+/**
+ * @brief Set MCU mode (not implemented, stub for SWS_Mcu_00027)
+ */
+Std_ReturnType Mcu_SetMode(uint8_t McuMode);
+
+/**
+ * @brief Distribute PLL clock (not required for STM32F4, stub for SWS_Mcu_00022)
+ */
+void Mcu_DistributePllClock(void);
+
+/**
+ * @brief Get RAM section state (not implemented, stub for SWS_Mcu_00023)
+ */
+Std_ReturnType Mcu_GetRamState(uint8_t RamSection);
 
 #ifdef __cplusplus
 }

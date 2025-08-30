@@ -1,0 +1,21 @@
+# Build outputs
+build/
+working/
+
+# Executables and intermediate objects
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+*.log
+
+# Reports (kept but ignored if regenerated)
+reports/
+
+# Temporary/editor files
+*.tmp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

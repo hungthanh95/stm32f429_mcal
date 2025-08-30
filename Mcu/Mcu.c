@@ -10,6 +10,9 @@
 #include "Mcu.h"
 #include "stm32f4_hal.h"
 #include "Std_Types.h"
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+#include "Det.h"
+#endif
 
 /* ================================ [ MACROS    ] ============================================== */
 #define MCU_CLOCK_CONFIG_DEFAULT    0U
@@ -26,6 +29,7 @@ static void Mcu_SystemClock_Config_HSI(void);
 /* ================================ [ DATAS     ] ============================================== */
 static Mcu_StatusType mcuStatus = MCU_UNINIT;
 static uint8_t currentClockConfig = MCU_CLOCK_CONFIG_DEFAULT;
+static boolean mcuClockInitialized = FALSE; // SWS_Mcu_00013: track clock init status
 
 /* Default Clock Configuration for STM32F429 Discovery
  * Using HSE 8MHz -> PLL -> 100MHz System Clock */
@@ -93,20 +97,29 @@ const Mcu_ConfigType Mcu_Config = {
  * @brief Initialize MCU driver
  * @param ConfigPtr Pointer to MCU configuration
  */
+/**
+ * @brief Initialize MCU driver
+ * @param ConfigPtr Pointer to MCU configuration
+ * @requirement SWS_Mcu_00005 - Mcu_Init shall initialize the MCU module
+ * @requirement SWS_Mcu_00006 - If development error detection is enabled, Mcu_Init shall check ConfigPtr for NULL
+ */
 void Mcu_Init(const Mcu_ConfigType *ConfigPtr)
 {
-    /* Initialize HAL Library */
-    if (HAL_Init() != HAL_OK) {
-        /* Initialization Error */
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+    if (ConfigPtr == NULL) {
+        Det_ReportError(MODULE_ID_MCU, 0, 0x00, MCU_E_PARAM_POINTER); // SID 0x00: Init
         return;
     }
-    
+#endif
+    /* Initialize HAL Library */
+    if (HAL_Init() != HAL_OK) {
+        // Optionally report error
+        return;
+    }
     /* Enable Power Control Clock */
     __HAL_RCC_PWR_CLK_ENABLE();
-    
     /* Configure Voltage Scaling */
     __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
-    
     mcuStatus = MCU_INIT;
 }
 
@@ -115,51 +128,85 @@ void Mcu_Init(const Mcu_ConfigType *ConfigPtr)
  * @param ClockSetting Clock configuration ID
  * @return E_OK: success, E_NOT_OK: failure
  */
+/**
+ * @brief Initialize MCU clock
+ * @param ClockSetting Clock configuration ID
+ * @return E_OK: success, E_NOT_OK: failure
+ * @requirement SWS_Mcu_00013 - Mcu_InitClock shall initialize the MCU clock
+ * @requirement SWS_Mcu_00014 - If development error detection is enabled, Mcu_InitClock shall check for uninit
+ */
 Std_ReturnType Mcu_InitClock(Mcu_ClockType ClockSetting)
 {
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
     if (mcuStatus != MCU_INIT) {
+        Det_ReportError(MODULE_ID_MCU, 0, 0x01, MCU_E_UNINIT); // SID 0x01: InitClock
         return E_NOT_OK;
     }
-    
+    if (mcuClockInitialized) {
+        // SWS_Mcu_00013: Only allow one-time clock init
+        Det_ReportError(MODULE_ID_MCU, 0, 0x01, MCU_E_INIT_FAILED);
+        return E_NOT_OK;
+    }
     if (ClockSetting >= Mcu_Config.numOfClockConfigs) {
+        Det_ReportError(MODULE_ID_MCU, 0, 0x01, MCU_E_PARAM_CLOCK);
         return E_NOT_OK;
     }
-    
+#endif
+    // Optionally: kiểm tra chi tiết config (PLL lock, tần số, ...)
+    // (Chưa thực hiện kiểm tra sâu, có thể bổ sung nếu cần)
     switch (ClockSetting) {
-        case MCU_CLK_SRC_HSI:    // 0U - HSI
+        case MCU_CLK_SRC_HSI:
             Mcu_SystemClock_Config_HSI();
             break;
-        case MCU_CLK_SRC_HSE:    // 1U - HSE
-            Mcu_SystemClock_Config_HSE_PLL();
-            break;
-        case MCU_CLK_SRC_PLL:    // 2U - PLL
+        case MCU_CLK_SRC_HSE:
+        case MCU_CLK_SRC_PLL:
             Mcu_SystemClock_Config_HSE_PLL();
             break;
         default:
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+            Det_ReportError(MODULE_ID_MCU, 0, 0x01, MCU_E_PARAM_CLOCK);
+#endif
             return E_NOT_OK;
     }
-    
-    /* CRITICAL: Update SystemCoreClock variable after clock configuration */
     SystemCoreClockUpdate();
-    
-    /* IMPORTANT: Reconfigure SysTick for HAL_Delay() to work properly */
     if (SysTick_Config(SystemCoreClock / 1000UL) != 0) {
-        /* SysTick configuration failed */
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+        Det_ReportError(MODULE_ID_MCU, 0, 0x01, MCU_E_INIT_FAILED);
+#endif
         return E_NOT_OK;
     }
-    
     currentClockConfig = ClockSetting;
+    mcuClockInitialized = TRUE;
     return E_OK;
+}
+/**
+ * @brief Distribute PLL clock (not required for STM32F4, stub for SWS_Mcu_00022)
+ * @requirement SWS_Mcu_00022 - Mcu_DistributePllClock shall distribute PLL clock if needed
+ */
+void Mcu_DistributePllClock(void)
+{
+    // Not required for STM32F4, stub only
+}
+
+/**
+ * @brief Get RAM section state (not implemented, stub for SWS_Mcu_00023)
+ * @requirement SWS_Mcu_00023 - Mcu_GetRamState shall return RAM section state
+ */
+Std_ReturnType Mcu_GetRamState(uint8_t RamSection)
+{
+    // Not implemented for STM32F4, always return E_NOT_OK
+    (void)RamSection;
+    return E_NOT_OK;
 }
 
 /**
  * @brief Get reset reason
  * @return Reset reason
+ * @requirement SWS_Mcu_00019 - Mcu_GetResetReason shall return the reset reason
  */
 Mcu_ResetType Mcu_GetResetReason(void)
 {
     uint32_t resetFlags = RCC->CSR;
-    
     if (resetFlags & RCC_CSR_PORRSTF) {
         return MCU_RESET_POWER_ON;
     } else if (resetFlags & RCC_CSR_WDGRSTF) {
@@ -169,27 +216,123 @@ Mcu_ResetType Mcu_GetResetReason(void)
     } else if (resetFlags & RCC_CSR_PINRSTF) {
         return MCU_RESET_EXTERNAL;
     }
-    
     return MCU_RESET_UNDEFINED;
 }
 
 /**
  * @brief Clear reset reason flags
+ * @requirement SWS_Mcu_00020 - Mcu_ClearResetFlags shall clear the reset reason flags
  */
 void Mcu_ClearResetFlags(void)
 {
-    /* Clear reset flags */
     RCC->CSR |= RCC_CSR_RMVF;
 }
 
 /**
  * @brief Perform microcontroller reset
+ * @requirement SWS_Mcu_00021 - Mcu_PerformReset shall perform a microcontroller reset
  */
 void Mcu_PerformReset(void)
 {
-    /* System Reset */
     NVIC_SystemReset();
 }
+
+/**
+ * @brief Initialize RAM section (not implemented, stub for SWS_Mcu_00016)
+ * @requirement SWS_Mcu_00016 - Mcu_InitRamSection shall initialize RAM section
+ */
+Std_ReturnType Mcu_InitRamSection(uint8_t RamSection)
+{
+    // Not implemented for STM32F4, always return E_NOT_OK
+    (void)RamSection;
+    return E_NOT_OK;
+}
+
+/**
+ * @brief Get PLL status (not implemented, stub for SWS_Mcu_00018)
+ * @requirement SWS_Mcu_00018 - Mcu_GetPllStatus shall return PLL lock status
+ */
+uint8_t Mcu_GetPllStatus(void)
+{
+    // Not implemented for STM32F4, always return 0 (unlocked)
+    return 0;
+}
+
+/**
+ * @brief Get raw reset value (SWS_Mcu_00025)
+ * @requirement SWS_Mcu_00025 - Mcu_GetResetRawValue shall return the raw reset value
+ */
+uint32_t Mcu_GetResetRawValue(void)
+{
+    return RCC->CSR;
+}
+
+/**
+ * @brief Set MCU mode (Sleep/Stop/Standby) for STM32F4
+ * @requirement SWS_Mcu_00027 - Mcu_SetMode shall set MCU low power mode
+ * @param McuMode: 0=Sleep, 1=Stop, 2=Standby
+ * @return E_OK if success, E_NOT_OK if invalid mode or not allowed
+ */
+Std_ReturnType Mcu_SetMode(uint8_t McuMode)
+{
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+    if (mcuStatus != MCU_INIT) {
+        Det_ReportError(MODULE_ID_MCU, 0, 0x03, MCU_E_UNINIT); // SID 0x03: SetMode
+        return E_NOT_OK;
+    }
+#endif
+    switch (McuMode) {
+        case 0: // Sleep mode
+            /* Clear SLEEPDEEP bit to enter Sleep mode */
+            SCB->SCR &= ~SCB_SCR_SLEEPDEEP_Msk;
+            __WFI();
+            return E_OK;
+        case 1: // Stop mode
+            /* Set SLEEPDEEP bit */
+            SCB->SCR |= SCB_SCR_SLEEPDEEP_Msk;
+            /* Clear PDDS bit, set LPDS if needed */
+            PWR->CR &= ~PWR_CR_PDDS;
+            // Optionally: PWR->CR |= PWR_CR_LPDS; // Low-power regulator
+            __WFI();
+            return E_OK;
+        case 2: // Standby mode
+            /* Set SLEEPDEEP bit */
+            SCB->SCR |= SCB_SCR_SLEEPDEEP_Msk;
+            /* Set PDDS bit */
+            PWR->CR |= PWR_CR_PDDS;
+            /* Clear Wakeup flag */
+            PWR->CR |= PWR_CR_CWUF;
+            __WFI();
+            return E_OK;
+        default:
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+            Det_ReportError(MODULE_ID_MCU, 0, 0x03, MCU_E_PARAM_MODE);
+#endif
+            return E_NOT_OK;
+    }
+}
+
+/**
+ * @brief Get version information
+ * @param versioninfo Pointer to version info struct
+ * @requirement SWS_Mcu_00124 - The function Mcu_GetVersionInfo shall return the version information of this module
+ */
+#if (MCU_VERSION_INFO_API == STD_ON)
+void Mcu_GetVersionInfo(Std_VersionInfoType *versioninfo)
+{
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+    if (versioninfo == NULL) {
+        Det_ReportError(MODULE_ID_MCU, 0, 0x02, MCU_E_PARAM_POINTER); // SID 0x02: GetVersionInfo
+        return;
+    }
+#endif
+    versioninfo->vendorID = 0xFFFF; // Set your vendor ID
+    versioninfo->moduleID = MODULE_ID_MCU;
+    versioninfo->sw_major_version = 1;
+    versioninfo->sw_minor_version = 0;
+    versioninfo->sw_patch_version = 0;
+}
+#endif
 
 /* ================================ [ LOCALS    ] ============================================== */
 
