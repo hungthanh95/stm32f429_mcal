@@ -450,6 +450,137 @@ static void Mcu_SystemClock_Config_HSI(void)
 }
 
 /**
+ * @brief Configure MCO (Main Clock Output) pin
+ * @param McoId MCO identifier (MCU_MCO1 or MCU_MCO2)
+ * @param ClockSource Clock source for MCO output
+ * @param Prescaler Prescaler value for MCO output
+ * @return E_OK: success, E_NOT_OK: failure
+ */
+Std_ReturnType Mcu_ConfigMco(uint8_t McoId, uint8_t ClockSource, uint8_t Prescaler)
+{
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+    if (mcuStatus != MCU_INIT) {
+        Det_ReportError(MODULE_ID_MCU, 0, 0, MCU_E_UNINIT);
+        return E_NOT_OK;
+    }
+#endif
+
+    if (McoId == MCU_MCO1) {
+        /* Configure PA8 for MCO1 */
+        __HAL_RCC_GPIOA_CLK_ENABLE();
+
+        GPIO_InitStruct.Pin = GPIO_PIN_8;
+        GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+        GPIO_InitStruct.Pull = GPIO_NOPULL;
+        GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+        GPIO_InitStruct.Alternate = GPIO_AF0_MCO;
+        HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+        /* Configure MCO1 source and prescaler */
+        RCC->CFGR &= ~(RCC_CFGR_MCO1 | RCC_CFGR_MCO1PRE);
+        RCC->CFGR |= (ClockSource << RCC_CFGR_MCO1_Pos) | (Prescaler << RCC_CFGR_MCO1PRE_Pos);
+
+    } else if (McoId == MCU_MCO2) {
+        /* Configure PC9 for MCO2 */
+        __HAL_RCC_GPIOC_CLK_ENABLE();
+
+        GPIO_InitStruct.Pin = GPIO_PIN_9;
+        GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+        GPIO_InitStruct.Pull = GPIO_NOPULL;
+        GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+        GPIO_InitStruct.Alternate = GPIO_AF0_MCO;
+        HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+
+        /* Configure MCO2 source and prescaler - STM32F4 specific bit positions */
+        /* MCO2PRE[2:0] = bits 27-29, MCO2[1:0] = bits 30-31 */
+        RCC->CFGR &= ~(0x07 << 27);  /* Clear MCO2 and MCO2PRE bits */
+        RCC->CFGR |= ((Prescaler & 0x07) << 27) | ((ClockSource & 0x03) << 30);
+
+    } else {
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+        Det_ReportError(MODULE_ID_MCU, 0, 0, MCU_E_PARAM_CONFIG);
+#endif
+        return E_NOT_OK;
+    }
+
+    return E_OK;
+}
+
+/**
+ * @brief Enable MCO output
+ * @param McoId MCO identifier (MCU_MCO1 or MCU_MCO2)
+ * @return E_OK: success, E_NOT_OK: failure
+ */
+Std_ReturnType Mcu_EnableMco(uint8_t McoId)
+{
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+    if (mcuStatus != MCU_INIT) {
+        Det_ReportError(MODULE_ID_MCU, 0, 0, MCU_E_UNINIT);
+        return E_NOT_OK;
+    }
+#endif
+
+    if (McoId == MCU_MCO1) {
+        /* MCO1 is enabled by configuring the source (already done in Mcu_ConfigMco) */
+        /* The output is active as long as the GPIO is configured */
+        return E_OK;
+    } else if (McoId == MCU_MCO2) {
+        /* MCO2 is enabled by configuring the source (already done in Mcu_ConfigMco) */
+        /* The output is active as long as the GPIO is configured */
+        return E_OK;
+    } else {
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+        Det_ReportError(MODULE_ID_MCU, 0, 0, MCU_E_PARAM_CONFIG);
+#endif
+        return E_NOT_OK;
+    }
+}
+
+/**
+ * @brief Disable MCO output
+ * @param McoId MCO identifier (MCU_MCO1 or MCU_MCO2)
+ * @return E_OK: success, E_NOT_OK: failure
+ */
+Std_ReturnType Mcu_DisableMco(uint8_t McoId)
+{
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+    if (mcuStatus != MCU_INIT) {
+        Det_ReportError(MODULE_ID_MCU, 0, 0, MCU_E_UNINIT);
+        return E_NOT_OK;
+    }
+#endif
+
+    if (McoId == MCU_MCO1) {
+        /* Disable MCO1 by clearing the source */
+        RCC->CFGR &= ~RCC_CFGR_MCO1;
+        /* Configure PA8 as input to disable output */
+        GPIO_InitTypeDef GPIO_InitStruct = {0};
+        GPIO_InitStruct.Pin = GPIO_PIN_8;
+        GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+        GPIO_InitStruct.Pull = GPIO_NOPULL;
+        HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+        return E_OK;
+    } else if (McoId == MCU_MCO2) {
+        /* Disable MCO2 by clearing the source */
+        RCC->CFGR &= ~RCC_CFGR_MCO2;
+        /* Configure PC9 as input to disable output */
+        GPIO_InitTypeDef GPIO_InitStruct = {0};
+        GPIO_InitStruct.Pin = GPIO_PIN_9;
+        GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+        GPIO_InitStruct.Pull = GPIO_NOPULL;
+        HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+        return E_OK;
+    } else {
+#if (MCU_DEV_ERROR_DETECT == STD_ON)
+        Det_ReportError(MODULE_ID_MCU, 0, 0, MCU_E_PARAM_CONFIG);
+#endif
+        return E_NOT_OK;
+    }
+}
+
+/**
  * @brief Error Handler
  */
 void Error_Handler(void)

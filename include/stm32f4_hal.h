@@ -62,6 +62,7 @@ typedef enum {
 /* GPIO Alternate Functions for STM32F429 */
 #define GPIO_AF7_USART1                 0x07U   /*!< USART1 Alternate Function mapping */
 #define GPIO_AF9_CAN1                   0x09U   /*!< CAN1 Alternate Function mapping */
+#define GPIO_AF0_MCO                    0x00  /* MCO (MCO1 and MCO2) Alternate Function mapping
 
 /* GPIO Pin definitions */
 #define GPIO_PIN_0                      ((uint16_t)0x0001)  /* Pin 0 selected */

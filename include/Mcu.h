@@ -59,6 +59,23 @@ void Mcu_GetVersionInfo(Std_VersionInfoType *versioninfo);
 #define MCU_CLK_SRC_HSE                 1U  /* High Speed External */  
 #define MCU_CLK_SRC_PLL                 2U  /* Phase Locked Loop */
 
+/* MCO (Main Clock Output) Configuration */
+#define MCU_MCO1                        0U  /* MCO1 output (PA8) */
+#define MCU_MCO2                        1U  /* MCO2 output (PC9) */
+
+/* MCO Clock Source Selection */
+#define MCU_MCO_SRC_HSI                 0U  /* HSI clock selected */
+#define MCU_MCO_SRC_LSE                 1U  /* LSE oscillator selected */
+#define MCU_MCO_SRC_HSE                 2U  /* HSE oscillator selected */
+#define MCU_MCO_SRC_PLL                 3U  /* PLL clock selected */
+
+/* MCO Prescaler Values */
+#define MCU_MCO_PRESCALER_1             0U  /* No division */
+#define MCU_MCO_PRESCALER_2             4U  /* Division by 2 */
+#define MCU_MCO_PRESCALER_3             5U  /* Division by 3 */
+#define MCU_MCO_PRESCALER_4             6U  /* Division by 4 */
+#define MCU_MCO_PRESCALER_5             7U  /* Division by 5 */
+
 /* ================================ [ TYPES     ] ============================================== */
 typedef enum {
     MCU_UNINIT = 0,
@@ -159,6 +176,29 @@ void Mcu_DistributePllClock(void);
  * @brief Get RAM section state (not implemented, stub for SWS_Mcu_00023)
  */
 Std_ReturnType Mcu_GetRamState(uint8_t RamSection);
+
+/**
+ * @brief Configure MCO (Main Clock Output) pin
+ * @param McoId MCO identifier (MCU_MCO1 or MCU_MCO2)
+ * @param ClockSource Clock source for MCO output
+ * @param Prescaler Prescaler value for MCO output
+ * @return E_OK: success, E_NOT_OK: failure
+ */
+Std_ReturnType Mcu_ConfigMco(uint8_t McoId, uint8_t ClockSource, uint8_t Prescaler);
+
+/**
+ * @brief Enable MCO output
+ * @param McoId MCO identifier (MCU_MCO1 or MCU_MCO2)
+ * @return E_OK: success, E_NOT_OK: failure
+ */
+Std_ReturnType Mcu_EnableMco(uint8_t McoId);
+
+/**
+ * @brief Disable MCO output
+ * @param McoId MCO identifier (MCU_MCO1 or MCU_MCO2)
+ * @return E_OK: success, E_NOT_OK: failure
+ */
+Std_ReturnType Mcu_DisableMco(uint8_t McoId);
 
 #ifdef __cplusplus
 }

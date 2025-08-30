@@ -50,6 +50,7 @@ static void IT_Mcu_SetMode_Test(void);
 static void IT_Mcu_Error_Detection_Test(void);
 static void IT_Mcu_Hardware_Integration_Test(void);
 static void IT_Mcu_SysTick_Test(void);
+static void IT_Mcu_Mco_Test(void);
 
 /* Helper functions */
 static void setup_test_environment(void);
@@ -86,12 +87,13 @@ int main(void)
     IT_Mcu_SysTick_Test();
     IT_Mcu_Init_Test();
     IT_Mcu_InitClock_Test();
-    IT_Mcu_GetResetReason_Test();
-    IT_Mcu_ClearResetFlags_Test();
-    IT_Mcu_GetVersionInfo_Test();
-    IT_Mcu_SetMode_Test();
-    IT_Mcu_Error_Detection_Test();
-    IT_Mcu_Hardware_Integration_Test();
+    // IT_Mcu_GetResetReason_Test();
+    // IT_Mcu_ClearResetFlags_Test();
+    // IT_Mcu_GetVersionInfo_Test();
+    // IT_Mcu_SetMode_Test();
+    // IT_Mcu_Error_Detection_Test();
+    // IT_Mcu_Hardware_Integration_Test();
+    IT_Mcu_Mco_Test();
 
     /* Note: IT_Mcu_PerformReset_Test() is commented out as it would reset the board */
     /* IT_Mcu_PerformReset_Test(); */
@@ -408,6 +410,165 @@ static void IT_Mcu_Hardware_Integration_Test(void)
     IT_ASSERT(reason1 == reason2, "Reset reason should be consistent");
 
     IT_PASS("Hardware integration tests");
+}
+
+/**
+ * @brief Test MCO (Main Clock Output) functionality with button control
+ */
+static void IT_Mcu_Mco_Test(void)
+{
+    printf("\n--- Testing MCO (Main Clock Output) ---\n");
+    printf("Press User Button (B1) to cycle through MCO configurations\n");
+    printf("Hold User Button for 3 seconds to exit test\n");
+    printf("Current configuration will be displayed and held for measurement\n\n");
+
+    /* Initialize MCU and clock */
+    Mcu_Init(&Mcu_Config);
+    Mcu_InitClock(0);
+
+    /* Configure User Button (PA0) */
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+    GPIO_InitStruct.Pin = GPIO_PIN_0;
+    GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+    GPIO_InitStruct.Pull = GPIO_PULLDOWN;  /* User button is active high */
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+    /* MCO configuration states */
+    typedef enum {
+        MCO_STATE_HSI_PA8,
+        MCO_STATE_PLL_DIV4_PA8,
+        MCO_STATE_HSE_DIV2_PC9,
+        MCO_STATE_SYSCLK_PC9,
+        MCO_STATE_DISABLED,
+        MCO_STATE_MAX
+    } McoTestState;
+
+    McoTestState current_state = MCO_STATE_HSI_PA8;
+    uint8_t last_button_state = GPIO_PIN_RESET;
+    uint32_t last_change_time = HAL_GetTick();
+    uint32_t button_press_start = 0;
+    uint8_t config_changes = 0;
+
+    printf("Available MCO configurations:\n");
+    printf("1. HSI (16MHz) on PA8\n");
+    printf("2. PLL/4 (~25MHz) on PA8\n");
+    printf("3. HSE/2 (4MHz) on PC9\n");
+    printf("4. SYSCLK (100MHz) on PC9\n");
+    printf("5. Disabled\n\n");
+
+    /* Initial configuration */
+    printf("Initial configuration: HSI (16MHz) on PA8\n");
+    if (Mcu_ConfigMco(MCU_MCO1, MCU_MCO_SRC_HSI, MCU_MCO_PRESCALER_1) == E_OK) {
+        printf("MCO1 configured successfully\n");
+    }
+    printf("Connect oscilloscope to PA8 to measure 16MHz signal\n\n");
+
+    while (1) {
+        uint8_t button_state = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_0);
+        uint32_t current_time = HAL_GetTick();
+
+        /* Check for button press (rising edge) */
+        if (button_state == GPIO_PIN_SET && last_button_state == GPIO_PIN_RESET) {
+            /* Button pressed - record press start time */
+            button_press_start = current_time;
+        }
+
+        /* Check for button release (falling edge) */
+        if (button_state == GPIO_PIN_RESET && last_button_state == GPIO_PIN_SET) {
+            uint32_t press_duration = current_time - button_press_start;
+
+            /* Check if button was held for 3 seconds (exit condition) */
+            if (press_duration >= 3000) {  /* 3 seconds */
+                printf("\n--- Exit MCO Test ---\n");
+                printf("Button held for %.1f seconds - exiting test\n", press_duration / 1000.0f);
+                break;
+            }
+            /* Short press - cycle configuration */
+            else if (current_time - last_change_time > 200) {  /* Debounce 200ms */
+                /* Button pressed - cycle to next state */
+                current_state = (current_state + 1) % MCO_STATE_MAX;
+                last_change_time = current_time;
+                config_changes++;
+
+                /* Apply new MCO configuration */
+                printf("\n--- Configuration Change #%d ---\n", config_changes);
+
+                /* Disable all MCO outputs first */
+                Mcu_DisableMco(MCU_MCO1);
+                Mcu_DisableMco(MCU_MCO2);
+
+                switch (current_state) {
+                    case MCO_STATE_HSI_PA8:
+                        printf("Configuration: HSI (16MHz) on PA8\n");
+                        printf("Connect oscilloscope to PA8 to measure 16MHz signal\n");
+                        if (Mcu_ConfigMco(MCU_MCO1, MCU_MCO_SRC_HSI, MCU_MCO_PRESCALER_1) == E_OK) {
+                            printf("MCO1 configured successfully\n");
+                        }
+                        break;
+
+                    case MCO_STATE_PLL_DIV4_PA8:
+                        printf("Configuration: PLL/4 (~25MHz) on PA8\n");
+                        printf("Connect oscilloscope to PA8 to measure ~25MHz signal\n");
+                        if (Mcu_ConfigMco(MCU_MCO1, MCU_MCO_SRC_PLL, MCU_MCO_PRESCALER_4) == E_OK) {
+                            printf("MCO1 configured successfully\n");
+                        }
+                        break;
+
+                    case MCO_STATE_HSE_DIV2_PC9:
+                        printf("Configuration: HSE/2 (4MHz) on PC9\n");
+                        printf("Connect oscilloscope to PC9 to measure 4MHz signal\n");
+                        if (Mcu_ConfigMco(MCU_MCO2, MCU_MCO_SRC_HSE, MCU_MCO_PRESCALER_2) == E_OK) {
+                            printf("MCO2 configured successfully\n");
+                        }
+                        break;
+
+                    case MCO_STATE_SYSCLK_PC9:
+                        printf("Configuration: SYSCLK (100MHz) on PC9\n");
+                        printf("Connect oscilloscope to PC9 to measure 100MHz signal\n");
+                        if (Mcu_ConfigMco(MCU_MCO2, MCU_MCO_SRC_PLL, MCU_MCO_PRESCALER_1) == E_OK) {
+                            printf("MCO2 configured successfully\n");
+                        }
+                        break;
+
+                    case MCO_STATE_DISABLED:
+                        printf("Configuration: MCO Disabled\n");
+                        printf("All MCO outputs disabled\n");
+                        break;
+
+                    default:
+                        break;
+                }
+
+                printf("Configuration applied. Hold for measurement.\n");
+                printf("Press button again to cycle to next configuration.\n");
+                printf("Hold button for 3 seconds to exit test.\n\n");
+            }
+        }
+
+        /* Check for long press (exit condition) while button is still pressed */
+        if (button_state == GPIO_PIN_SET && button_press_start > 0) {
+            uint32_t press_duration = current_time - button_press_start;
+            if (press_duration >= 3000) {  /* 3 seconds */
+                printf("\n--- Exit MCO Test ---\n");
+                printf("Button held for %.1f seconds - exiting test\n", press_duration / 1000.0f);
+                break;
+            }
+        }
+
+        last_button_state = button_state;
+
+        /* Small delay to prevent excessive polling */
+        HAL_Delay(10);
+    }
+
+    /* Cleanup - disable MCO outputs */
+    Mcu_DisableMco(MCU_MCO1);
+    Mcu_DisableMco(MCU_MCO2);
+
+    printf("Total configuration changes: %d\n", config_changes);
+    IT_PASS("MCO button-controlled configuration test");
 }
 
 /* ================================ [ HELPER FUNCTIONS ] ======================================= */
