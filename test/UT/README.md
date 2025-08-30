@@ -7,7 +7,13 @@ A tidy, modular UT setup for AUTOSAR MCAL on Windows (MSYS2 MinGW). Default path
 - Build & run simple tests (Port):
 
 ```cmd
-build_simple.bat
+run_UT.bat Port
+```
+
+- Build & run simple tests (Dio):
+
+```cmd
+run_UT.bat Dio
 ```
 
 - Clean build outputs (keep reports):
@@ -16,21 +22,23 @@ build_simple.bat
 clean_ut.bat
 ```
 
-- Re-tidy folder (moves legacy files to `legacy/*`, docs to `docs/`, scripts to `scripts/`):
+- Clean all (including reports):
 
 ```cmd
-tidy_ut.bat
+clean_all_ut.bat
 ```
 
 ## Structure
 
 - `Makefile_nogtest`: Single makefile for simple tests; pinned to MSYS2 MinGW toolchain.
+- `run_UT.bat`: Main interface to build and run tests by module (Port, Dio)
 - `modules/`
-  - `Port/` – `simple_test.cpp` (active) and `test_port.cpp` (gtest template)
-  - `Can/`, `Dio/`, `Mcu/` – gtest templates (`test_*.cpp`)
+  - `Port/` – `simple_test.cpp` (active, 5 tests passing)
+  - `Dio/` – `simple_test.cpp` (active, 2 tests)
+  - `Can/`, `Mcu/` – `simple_test.cpp` (stubs ready for implementation)
 - `common/mocks/` – canonical mocks for DET and STM32F4 HAL
-- `scripts/` – runners and report generators
-- `docs/` – READMEs and documentation
+- `scripts/` – report generators and utility scripts
+- `docs/` – final documentation and test specifications
 - `legacy/` – archived makefiles, gtest installers, old tests/mocks
 - `reports/` – generated test reports (if any)
 
@@ -58,14 +66,16 @@ mingw32-make -f Makefile_nogtest clean
 
 ## Extending tests
 
-- Port simple tests are active (`modules/Port/simple_test.cpp`).
-- CAN/DIO/MCU currently have Google Test templates. To add simple tests, create `modules/<Module>/simple_test.cpp` and duplicate the pattern from Port, then extend the makefile with a new target if needed.
+- Port simple tests are active (`modules/Port/simple_test.cpp`) - 5 tests passing.
+- Dio simple tests are active (`modules/Dio/simple_test.cpp`) - 2 tests ready.
+- Can/Mcu have placeholder simple tests ready for implementation.
+- To add tests: create test functions in the respective `modules/<Module>/simple_test.cpp` following the Port pattern, then add a Makefile target if needed.
 
 ## Troubleshooting
 
 - Popup: `cc1plus.exe – Entry Point Not Found (clock_gettime64)`
   - Cause: PATH/DLL mismatch (GnuWin32/Anaconda ahead of MSYS2) or wrong toolchain.
-  - Fix: Use `build_simple.bat` (it prepends `D:\msys64\mingw64\bin`), or set `TOOLCHAIN_DIR` as shown above.
+  - Fix: Use `run_UT.bat <Module>` (it prepends `D:\msys64\mingw64\bin`), or set `TOOLCHAIN_DIR` as shown above.
 
 - Executable disappears right after link
   - Likely antivirus/Defender. Add an exclusion for this UT folder: `d:\My_Project\Autosar\stm32f4_autoas\stm32f4_mcal\test\UT`.
