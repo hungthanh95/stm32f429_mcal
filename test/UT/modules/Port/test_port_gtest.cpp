@@ -9,11 +9,8 @@
 #include <gmock/gmock.h>
 
 /* Mock includes before real includes */
-#include "mock_stm32f4_hal.h"
-#include "mock_det.h"
-
-/* Define to avoid real HAL inclusion */
-#define STM32F4_HAL_H
+#include "../../common/mocks/mock_stm32f4_hal.h"
+#include "../../common/mocks/mock_det.h"
 
 /* Include Port module under test */
 extern "C" {
@@ -376,4 +373,10 @@ TEST_F(PortTest, Port_Config_UARTPinConfiguration) {
     EXPECT_EQ(GPIO_PULLUP, mock_hal_state.last_gpio_init_struct.Pull);
     EXPECT_EQ(GPIO_SPEED_FREQ_HIGH, mock_hal_state.last_gpio_init_struct.Speed);
     EXPECT_EQ(GPIO_AF7_USART1, mock_hal_state.last_gpio_init_struct.Alternate);
+}
+
+/* ================================ [ MAIN FUNCTION ] ========================================= */
+int main(int argc, char **argv) {
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
 }

@@ -50,7 +50,7 @@ help:
 	@echo "=================================================================="
 	@echo ""
 	@echo "Available Targets:"
-	@echo "  test-simple      - Build and run simple Port module tests"
+	@echo "  test-simple      - Build and run comprehensive Port module tests"
 	@echo "  test-port        - Same as test-simple"
 	@echo "  clean            - Clean all build artifacts"
 	@echo "  list-modules     - List available modules"
@@ -63,16 +63,16 @@ help:
 # List available modules
 list-modules:
 	@echo "Available modules for testing:"
-	@echo "  ✅ Port (simple test framework)"
+	@echo "  ✅ Port (comprehensive test framework - 19 tests)"
 	@echo "  ✅ Dio (simple test framework)"
 	@echo "  📝 Can (template ready - needs simple conversion)"
 	@echo "  📝 Mcu (template ready - needs simple conversion)"
 
 # Simple Port module tests
 test-simple: $(BUILD_DIR)/simple_port_test.exe
-	@echo "Running simple Port module tests..."
+	@echo "Running comprehensive Port module tests..."
 	$(BUILD_DIR)/simple_port_test.exe
-	@echo "Simple Port tests completed."
+	@echo "Comprehensive Port tests completed."
 
 test-port: test-simple
 
@@ -89,10 +89,10 @@ $(BUILD_DIR):
 # Build simple Port tests (link with mock Det, exclude real Det.c to avoid duplicate symbols)
 PORT_OBJS := $(BUILD_DIR)/Port.o
 
-$(BUILD_DIR)/simple_port_test.exe: $(BUILD_DIR) $(MODULES_DIR)/Port/simple_test.cpp $(MOCK_SOURCES) $(PORT_OBJS)
-	@echo "Building simple Port module tests..."
+$(BUILD_DIR)/simple_port_test.exe: $(BUILD_DIR) $(MODULES_DIR)/Port/test_port_simple.cpp $(MOCK_SOURCES) $(PORT_OBJS)
+	@echo "Building comprehensive Port module tests..."
 	$(CXX) $(CXXFLAGS) -o $@ \
-		$(MODULES_DIR)/Port/simple_test.cpp \
+		$(MODULES_DIR)/Port/test_port_simple.cpp \
 		$(MOCK_SOURCES) \
 		$(PORT_OBJS)
 
@@ -127,7 +127,7 @@ debug:
 	@echo "CXXFLAGS: $(CXXFLAGS)"
 	@echo ""
 	@echo "File existence check:"
-	@echo -n "Simple test: $(MODULES_DIR)/Port/simple_test.cpp - "
-	@test -f $(MODULES_DIR)/Port/simple_test.cpp && echo "✅ EXISTS" || echo "❌ MISSING"
+	@echo -n "Comprehensive test: $(MODULES_DIR)/Port/test_port_simple.cpp - "
+	@test -f $(MODULES_DIR)/Port/test_port_simple.cpp && echo "✅ EXISTS" || echo "❌ MISSING"
 	@echo -n "Mock Det: $(COMMON_DIR)/mocks/mock_det.cpp - "
 	@test -f $(COMMON_DIR)/mocks/mock_det.cpp && echo "✅ EXISTS" || echo "❌ MISSING"

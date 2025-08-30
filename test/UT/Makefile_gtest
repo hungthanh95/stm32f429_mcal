@@ -1,0 +1,149 @@
+# ====================================================================================================
+# STM32F4 AUTOSAR MCAL Unit Tests - Google Test Version
+# Copyright (C) 2025 STM32F4 Implementation
+# ====================================================================================================
+
+# Project configuration
+PROJECT_NAME = stm32f4_mcal_unit_tests_gtest
+BUILD_DIR = build/gtest
+REPORTS_DIR = reports
+COMMON_DIR = common
+MODULES_DIR = modules
+
+# Toolchain (pin to MSYS2 MinGW to avoid PATH/DLL conflicts)
+TOOLCHAIN_DIR ?= D:/msys64/mingw64/bin
+
+# Compiler and tools (use absolute paths to ensure correct binaries)
+CXX := $(TOOLCHAIN_DIR)/g++.exe
+CC  := $(TOOLCHAIN_DIR)/gcc.exe
+PKG_CONFIG := $(TOOLCHAIN_DIR)/pkg-config.exe
+
+# Google Test flags
+GTEST_CFLAGS := $(shell $(PKG_CONFIG) --cflags gtest gmock)
+GTEST_LIBS := $(shell $(PKG_CONFIG) --libs gtest gmock)
+
+# Compiler flags
+CXXFLAGS = -std=c++17 -Wall -g -O0
+CXXFLAGS += -I$(COMMON_DIR)/mocks
+CXXFLAGS += -I../../include
+CXXFLAGS += $(GTEST_CFLAGS)
+
+# C compiler flags (compile C sources as C, not C++)
+CFLAGS = -std=c11 -Wall -g -O0
+CFLAGS += -I$(COMMON_DIR)/mocks
+CFLAGS += -I../../include
+
+# AUTOSAR defines
+CXXFLAGS += -DPORT_DEV_ERROR_DETECT=1 -DPORT_SET_PIN_DIRECTION_API=1 -DPORT_SET_PIN_MODE_API=1 -DPORT_VERSION_INFO_API=1
+CXXFLAGS += -DSTM32F4_HAL_H -DUNIT_TEST_BUILD
+
+# Common source files
+MOCK_SOURCES = $(COMMON_DIR)/mocks/mock_det.cpp $(COMMON_DIR)/mocks/mock_stm32f4_hal.cpp
+
+# Build targets
+.PHONY: all clean help list-modules test-port test-gtest test-dio
+
+# Default target
+all: test-port
+
+# Help target
+help:
+	@echo "STM32F4 AUTOSAR MCAL Unit Tests - Google Test Version"
+	@echo "======================================================="
+	@echo ""
+	@echo "Available Targets:"
+	@echo "  test-port        - Build and run comprehensive Port module tests (Google Test)"
+	@echo "  test-gtest       - Same as test-port"
+	@echo "  test-dio         - Build and run simple DIO module tests"
+	@echo "  clean            - Clean all build artifacts"
+	@echo "  list-modules     - List available modules"
+	@echo "  help             - Show this help"
+	@echo ""
+	@echo "Examples:"
+	@echo "  make -f Makefile_gtest test-port"
+	@echo "  make -f Makefile_gtest clean"
+
+# List available modules
+list-modules:
+	@echo "Available modules for testing:"
+	@echo "  ✅ Port (Google Test framework - comprehensive test suite)"
+	@echo "  ✅ Dio (simple test framework)"
+	@echo "  📝 Can (template ready)"
+	@echo "  📝 Mcu (template ready)"
+
+# Google Test Port module tests
+test-port: $(BUILD_DIR)/port_test.exe
+	@echo "Running comprehensive Port module tests (Google Test)..."
+	$(BUILD_DIR)/port_test.exe
+	@echo "Port Google Test completed."
+
+test-gtest: test-port
+
+# Simple DIO module tests (fallback to simple framework)
+test-dio: $(BUILD_DIR)/simple_dio_test.exe
+	@echo "Running simple DIO module tests..."
+	$(BUILD_DIR)/simple_dio_test.exe
+	@echo "Simple DIO tests completed."
+
+# Build directory helper
+$(BUILD_DIR):
+	@mkdir -p $(BUILD_DIR)
+
+# Build Port tests with Google Test
+PORT_OBJS := $(BUILD_DIR)/Port.o
+
+$(BUILD_DIR)/port_test.exe: $(BUILD_DIR) $(MODULES_DIR)/Port/test_port_gtest.cpp $(MOCK_SOURCES) $(PORT_OBJS)
+	@echo "Building comprehensive Port module tests (Google Test)..."
+	$(CXX) $(CXXFLAGS) -o $@ \
+		$(MODULES_DIR)/Port/test_port_gtest.cpp \
+		$(MOCK_SOURCES) \
+		$(PORT_OBJS) \
+		$(GTEST_LIBS)
+
+# Build C object for Port module under unit test build
+$(BUILD_DIR)/Port.o: ../../Port/Port.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -DUNIT_TEST_BUILD -c $< -o $@
+
+# Build DIO tests (simple framework)
+DIO_OBJS := $(BUILD_DIR)/Dio.o $(BUILD_DIR)/Port.o
+
+$(BUILD_DIR)/simple_dio_test.exe: $(BUILD_DIR) $(MODULES_DIR)/Dio/simple_test.cpp $(MOCK_SOURCES) $(DIO_OBJS)
+	@echo "Building simple DIO module tests..."
+	$(CXX) $(CXXFLAGS) -o $@ \
+		$(MODULES_DIR)/Dio/simple_test.cpp \
+		$(MOCK_SOURCES) \
+		$(DIO_OBJS)
+
+# Build C object for Dio module under unit test build
+$(BUILD_DIR)/Dio.o: ../../Dio/Dio.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -DUNIT_TEST_BUILD -c $< -o $@
+
+# Clean targets
+clean:
+	-rm -rf $(BUILD_DIR) $(REPORTS_DIR)
+	@echo "Clean completed."
+
+# Debug target
+debug:
+	@echo "Project: $(PROJECT_NAME)"
+	@echo "BUILD_DIR: $(BUILD_DIR)"
+	@echo "TOOLCHAIN_DIR: $(TOOLCHAIN_DIR)"
+	@echo "GTEST_CFLAGS: $(GTEST_CFLAGS)"
+	@echo "GTEST_LIBS: $(GTEST_LIBS)"
+	@echo "CXXFLAGS: $(CXXFLAGS)"
+	@echo ""
+	@echo "File existence check:"
+	@echo -n "Port Google Test: $(MODULES_DIR)/Port/test_port_gtest.cpp - "
+	@test -f $(MODULES_DIR)/Port/test_port_gtest.cpp && echo "✅ EXISTS" || echo "❌ MISSING"
+	@echo -n "Mock Det: $(COMMON_DIR)/mocks/mock_det.cpp - "
+	@test -f $(COMMON_DIR)/mocks/mock_det.cpp && echo "✅ EXISTS" || echo "❌ MISSING"
+
+# Check Google Test installation
+check-gtest:
+	@echo "Checking Google Test installation..."
+	@$(PKG_CONFIG) --exists gtest && echo "✅ Google Test found" || echo "❌ Google Test not found"
+	@$(PKG_CONFIG) --exists gmock && echo "✅ Google Mock found" || echo "❌ Google Mock not found"
+	@echo "Google Test version: $$($(PKG_CONFIG) --modversion gtest)"
+	@echo "Google Mock version: $$($(PKG_CONFIG) --modversion gmock)"
+	@echo "Google Test cflags: $(GTEST_CFLAGS)"
+	@echo "Google Test libs: $(GTEST_LIBS)"
