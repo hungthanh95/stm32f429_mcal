@@ -1,0 +1,133 @@
+# ====================================================================================================
+# STM32F4 AUTOSAR MCAL Unit Tests - No Google Test Version
+# Copyright (C) 2025 STM32F4 Implementation
+# ====================================================================================================
+
+# Project configuration
+PROJECT_NAME = stm32f4_mcal_unit_tests
+BUILD_DIR = build/simple
+REPORTS_DIR = reports
+COMMON_DIR = common
+MODULES_DIR = modules
+
+# Toolchain (pin to MSYS2 MinGW to avoid PATH/DLL conflicts)
+# Override TOOLCHAIN_DIR from the environment if needed.
+TOOLCHAIN_DIR ?= D:/msys64/mingw64/bin
+
+# Compiler and tools (use absolute paths to ensure correct binaries)
+CXX := $(TOOLCHAIN_DIR)/g++.exe
+CC  := $(TOOLCHAIN_DIR)/gcc.exe
+
+# Compiler flags
+CXXFLAGS = -std=c++17 -Wall -g -O0
+CXXFLAGS += -I$(COMMON_DIR)/mocks
+CXXFLAGS += -I../../include
+
+# C compiler flags (compile C sources as C, not C++)
+CFLAGS = -std=c11 -Wall -g -O0
+CFLAGS += -I$(COMMON_DIR)/mocks
+CFLAGS += -I../../include
+
+# AUTOSAR defines (avoid redefining Std_Types macros already defined in headers)
+CXXFLAGS += -DPORT_DEV_ERROR_DETECT=1 -DPORT_SET_PIN_DIRECTION_API=1 -DPORT_SET_PIN_MODE_API=1 -DPORT_VERSION_INFO_API=1
+CXXFLAGS += -DSTM32F4_HAL_H -DUNIT_TEST_BUILD
+
+# No Google Test - use simple test framework
+GTEST_LIBS =
+
+# Common source files
+MOCK_SOURCES = $(COMMON_DIR)/mocks/mock_det.cpp $(COMMON_DIR)/mocks/mock_stm32f4_hal.cpp
+
+# Build targets
+.PHONY: all clean help list-modules test-port test-simple test-dio
+
+# Default target
+all: test-simple
+
+# Help target
+help:
+	@echo "STM32F4 AUTOSAR MCAL Unit Tests - Simple Version (No Google Test)"
+	@echo "=================================================================="
+	@echo ""
+	@echo "Available Targets:"
+	@echo "  test-simple      - Build and run simple Port module tests"
+	@echo "  test-port        - Same as test-simple"
+	@echo "  clean            - Clean all build artifacts"
+	@echo "  list-modules     - List available modules"
+	@echo "  help             - Show this help"
+	@echo ""
+	@echo "Examples:"
+	@echo "  make -f Makefile_nogtest test-simple"
+	@echo "  make -f Makefile_nogtest clean"
+
+# List available modules
+list-modules:
+	@echo "Available modules for testing:"
+	@echo "  ✅ Port (simple test framework)"
+	@echo "  ✅ Dio (simple test framework)"
+	@echo "  📝 Can (template ready - needs simple conversion)"
+	@echo "  📝 Mcu (template ready - needs simple conversion)"
+
+# Simple Port module tests
+test-simple: $(BUILD_DIR)/simple_port_test.exe
+	@echo "Running simple Port module tests..."
+	$(BUILD_DIR)/simple_port_test.exe
+	@echo "Simple Port tests completed."
+
+test-port: test-simple
+
+# Simple DIO module tests
+test-dio: $(BUILD_DIR)/simple_dio_test.exe
+	@echo "Running simple DIO module tests..."
+	$(BUILD_DIR)/simple_dio_test.exe
+	@echo "Simple DIO tests completed."
+
+# Build directory helper
+$(BUILD_DIR):
+	@mkdir -p $(BUILD_DIR)
+
+# Build simple Port tests (link with mock Det, exclude real Det.c to avoid duplicate symbols)
+PORT_OBJS := $(BUILD_DIR)/Port.o
+
+$(BUILD_DIR)/simple_port_test.exe: $(BUILD_DIR) $(MODULES_DIR)/Port/simple_test.cpp $(MOCK_SOURCES) $(PORT_OBJS)
+	@echo "Building simple Port module tests..."
+	$(CXX) $(CXXFLAGS) -o $@ \
+		$(MODULES_DIR)/Port/simple_test.cpp \
+		$(MOCK_SOURCES) \
+		$(PORT_OBJS)
+
+# Build C object for Port module under unit test build
+$(BUILD_DIR)/Port.o: ../../Port/Port.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -DUNIT_TEST_BUILD -c $< -o $@
+
+DIO_OBJS := $(BUILD_DIR)/Dio.o $(BUILD_DIR)/Port.o
+
+$(BUILD_DIR)/simple_dio_test.exe: $(BUILD_DIR) $(MODULES_DIR)/Dio/simple_test.cpp $(MOCK_SOURCES) $(DIO_OBJS)
+	@echo "Building simple DIO module tests..."
+	$(CXX) $(CXXFLAGS) -o $@ \
+		$(MODULES_DIR)/Dio/simple_test.cpp \
+		$(MOCK_SOURCES) \
+		$(DIO_OBJS)
+
+# Build C object for Dio module under unit test build
+$(BUILD_DIR)/Dio.o: ../../Dio/Dio.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -DUNIT_TEST_BUILD -c $< -o $@
+
+# Clean targets (MSYS2 make uses sh, so rm -rf works)
+clean:
+	-rm -rf $(BUILD_DIR) $(REPORTS_DIR)
+	@echo "Clean completed."
+
+# Debug target
+debug:
+	@echo "Project: $(PROJECT_NAME)"
+	@echo "BUILD_DIR: $(BUILD_DIR)"
+	@echo "REPORTS_DIR: $(REPORTS_DIR)"
+	@echo "MOCK_SOURCES: $(MOCK_SOURCES)"
+	@echo "CXXFLAGS: $(CXXFLAGS)"
+	@echo ""
+	@echo "File existence check:"
+	@echo -n "Simple test: $(MODULES_DIR)/Port/simple_test.cpp - "
+	@test -f $(MODULES_DIR)/Port/simple_test.cpp && echo "✅ EXISTS" || echo "❌ MISSING"
+	@echo -n "Mock Det: $(COMMON_DIR)/mocks/mock_det.cpp - "
+	@test -f $(COMMON_DIR)/mocks/mock_det.cpp && echo "✅ EXISTS" || echo "❌ MISSING"

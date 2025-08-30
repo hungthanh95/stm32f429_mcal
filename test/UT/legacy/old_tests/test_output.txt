@@ -1,0 +1,103 @@
+Running main() from C:/M/B/src/googletest-1.17.0/googletest/src/gtest_main.cc
+[==========] Running 20 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 20 tests from PortTest
+[ RUN      ] PortTest.Port_Init_ValidConfig_Success
+[       OK ] PortTest.Port_Init_ValidConfig_Success (0 ms)
+[ RUN      ] PortTest.Port_Init_NullPointer_DetError
+[       OK ] PortTest.Port_Init_NullPointer_DetError (0 ms)
+[ RUN      ] PortTest.Port_Init_ConfiguresClocks
+[       OK ] PortTest.Port_Init_ConfiguresClocks (0 ms)
+[ RUN      ] PortTest.Port_Init_ConfiguresPinsCorrectly
+test_port.cpp:130: Failure
+Expected equality of these values:
+  0x00000000U
+    Which is: 0
+  mock_hal_state.last_gpio_init_struct.Pull
+    Which is: 2
+
+[  FAILED  ] PortTest.Port_Init_ConfiguresPinsCorrectly (3 ms)
+[ RUN      ] PortTest.Port_SetPinDirection_UninitializedModule_DetError
+test_port.cpp:141: Failure
+Expected equality of these values:
+  1
+  mock_det_state.det_report_error_call_count
+    Which is: 0
+
+test_port.cpp:142: Failure
+Value of: mock_det_was_error_reported(102U, 0x01U, 0x0FU)
+  Actual: false
+Expected: true
+
+[  FAILED  ] PortTest.Port_SetPinDirection_UninitializedModule_DetError (0 ms)
+[ RUN      ] PortTest.Port_SetPinDirection_InvalidPin_DetError
+[       OK ] PortTest.Port_SetPinDirection_InvalidPin_DetError (0 ms)
+[ RUN      ] PortTest.Port_SetPinDirection_DirectionNotChangeable_DetError
+[       OK ] PortTest.Port_SetPinDirection_DirectionNotChangeable_DetError (0 ms)
+[ RUN      ] PortTest.Port_SetPinDirection_ValidChangeablePin_Success
+[       OK ] PortTest.Port_SetPinDirection_ValidChangeablePin_Success (0 ms)
+[ RUN      ] PortTest.Port_RefreshPortDirection_UninitializedModule_DetError
+test_port.cpp:195: Failure
+Expected equality of these values:
+  1
+  mock_det_state.det_report_error_call_count
+    Which is: 0
+
+test_port.cpp:196: Failure
+Value of: mock_det_was_error_reported(102U, 0x02U, 0x0FU)
+  Actual: false
+Expected: true
+
+[  FAILED  ] PortTest.Port_RefreshPortDirection_UninitializedModule_DetError (0 ms)
+[ RUN      ] PortTest.Port_RefreshPortDirection_OnlyRefreshesNonChangeablePins
+test_port.cpp:209: Failure
+Expected equality of these values:
+  1
+  mock_hal_state.hal_gpio_init_call_count
+    Which is: 5
+
+[  FAILED  ] PortTest.Port_RefreshPortDirection_OnlyRefreshesNonChangeablePins (0 ms)
+[ RUN      ] PortTest.Port_SetPinMode_UninitializedModule_DetError
+test_port.cpp:220: Failure
+Expected equality of these values:
+  1
+  mock_det_state.det_report_error_call_count
+    Which is: 0
+
+test_port.cpp:221: Failure
+Value of: mock_det_was_error_reported(102U, 0x04U, 0x0FU)
+  Actual: false
+Expected: true
+
+[  FAILED  ] PortTest.Port_SetPinMode_UninitializedModule_DetError (0 ms)
+[ RUN      ] PortTest.Port_SetPinMode_InvalidPin_DetError
+[       OK ] PortTest.Port_SetPinMode_InvalidPin_DetError (0 ms)
+[ RUN      ] PortTest.Port_SetPinMode_InvalidMode_DetError
+[       OK ] PortTest.Port_SetPinMode_InvalidMode_DetError (0 ms)
+[ RUN      ] PortTest.Port_SetPinMode_ModeNotChangeable_DetError
+[       OK ] PortTest.Port_SetPinMode_ModeNotChangeable_DetError (0 ms)
+[ RUN      ] PortTest.Port_SetPinMode_ValidChangeablePin_Success
+[       OK ] PortTest.Port_SetPinMode_ValidChangeablePin_Success (0 ms)
+[ RUN      ] PortTest.Port_GetVersionInfo_NullPointer_DetError
+[       OK ] PortTest.Port_GetVersionInfo_NullPointer_DetError (0 ms)
+[ RUN      ] PortTest.Port_GetVersionInfo_ValidPointer_Success
+[       OK ] PortTest.Port_GetVersionInfo_ValidPointer_Success (0 ms)
+[ RUN      ] PortTest.Port_Config_PinMacros_CorrectValues
+[       OK ] PortTest.Port_Config_PinMacros_CorrectValues (0 ms)
+[ RUN      ] PortTest.Port_Config_CANPinConfiguration
+[       OK ] PortTest.Port_Config_CANPinConfiguration (0 ms)
+[ RUN      ] PortTest.Port_Config_UARTPinConfiguration
+[       OK ] PortTest.Port_Config_UARTPinConfiguration (0 ms)
+[----------] 20 tests from PortTest (4 ms total)
+
+[----------] Global test environment tear-down
+[==========] 20 tests from 1 test suite ran. (4 ms total)
+[  PASSED  ] 15 tests.
+[  FAILED  ] 5 tests, listed below:
+[  FAILED  ] PortTest.Port_Init_ConfiguresPinsCorrectly
+[  FAILED  ] PortTest.Port_SetPinDirection_UninitializedModule_DetError
+[  FAILED  ] PortTest.Port_RefreshPortDirection_UninitializedModule_DetError
+[  FAILED  ] PortTest.Port_RefreshPortDirection_OnlyRefreshesNonChangeablePins
+[  FAILED  ] PortTest.Port_SetPinMode_UninitializedModule_DetError
+
+ 5 FAILED TESTS

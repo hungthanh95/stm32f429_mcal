@@ -9,7 +9,12 @@
 /* ================================ [ INCLUDES  ] ============================================== */
 #include "Dio.h"
 #include "Port.h"
+
+#ifdef UNIT_TEST_BUILD
+#include "mock_stm32f4_hal.h"
+#else
 #include "stm32f4_hal.h"
+#endif
 
 /* ================================ [ MACROS    ] ============================================== */
 

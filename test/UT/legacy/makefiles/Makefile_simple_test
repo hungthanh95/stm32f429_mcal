@@ -1,0 +1,45 @@
+# Simple Port Test Makefile - No Google Test
+CXX = g++
+BUILD_DIR = build/simple
+
+# Compiler flags
+CXXFLAGS = -std=c++17 -Wall -Wextra -g -O0
+CXXFLAGS += -Icommon/mocks
+CXXFLAGS += -I../../include
+CXXFLAGS += -I../../Port
+CXXFLAGS += -I../../Det
+
+# AUTOSAR defines
+CXXFLAGS += -DPORT_DEV_ERROR_DETECT=1 -DPORT_SET_PIN_DIRECTION_API=1 -DPORT_SET_PIN_MODE_API=1 -DPORT_VERSION_INFO_API=1
+CXXFLAGS += -DSTD_ON=1 -DSTD_OFF=0 -DTRUE=1 -DFALSE=0 -DE_OK=0x00U -DE_NOT_OK=0x01U -DSTM32F4_HAL_H -DUNIT_TEST_BUILD
+
+SOURCES = modules/Port/simple_test.cpp \
+          common/mocks/mock_det.cpp \
+          common/mocks/mock_stm32f4_hal.cpp \
+          ../../Port/Port.c \
+          ../../Det/Det.c
+
+TARGET = $(BUILD_DIR)/simple_port_test.exe
+
+.PHONY: all clean run
+
+all: $(TARGET)
+
+$(TARGET): $(SOURCES)
+	@echo "Building simple Port test..."
+	@mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -o $@ $(SOURCES)
+	@echo "Build completed: $@"
+
+run: $(TARGET)
+	@echo "Running simple Port test..."
+	@./$(TARGET)
+
+clean:
+	@echo "Cleaning..."
+	@rm -rf $(BUILD_DIR)
+
+debug:
+	@echo "CXXFLAGS: $(CXXFLAGS)"
+	@echo "SOURCES: $(SOURCES)"
+	@echo "TARGET: $(TARGET)"
