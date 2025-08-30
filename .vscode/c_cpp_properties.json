@@ -1,0 +1,48 @@
+{
+    "configurations": [
+        {
+            "name": "STM32F429 MCAL",
+            "includePath": [
+                "${workspaceFolder}/include",
+                "${workspaceFolder}/cmsis/Include",
+                "${workspaceFolder}/cmsis/Device/ST/STM32F4xx/Include",
+                "${workspaceFolder}/Mcu",
+                "${workspaceFolder}/Port",
+                "${workspaceFolder}/Dio", 
+                "${workspaceFolder}/Can",
+                "${workspaceFolder}/examples"
+            ],
+            "defines": [
+                "STM32F429xx",
+                "DEBUG",
+                "USE_FULL_ASSERT",
+                "__weak=__attribute__((weak))",
+                "__packed=__attribute__((__packed__))"
+            ],
+            "compilerPath": "arm-none-eabi-gcc",
+            "cStandard": "c11",
+            "cppStandard": "c++17",
+            "intelliSenseMode": "gcc-arm",
+            "compilerArgs": [
+                "-mcpu=cortex-m4",
+                "-mthumb",
+                "-mfpu=fpv4-sp-d16",
+                "-mfloat-abi=hard",
+                "-Wall",
+                "-Wextra",
+                "-Og",
+                "-g3",
+                "-ffunction-sections",
+                "-fdata-sections"
+            ],
+            "browse": {
+                "path": [
+                    "${workspaceFolder}/**"
+                ],
+                "limitSymbolsToIncludedHeaders": true,
+                "databaseFilename": ""
+            }
+        }
+    ],
+    "version": 4
+}

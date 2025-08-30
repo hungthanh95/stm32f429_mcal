@@ -1,0 +1,111 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug STM32F429 Discovery (No Pre-Build)",
+            "cwd": "${workspaceRoot}",
+            // "executable": "${workspaceRoot}/build/stm32f4_mcal_demo.elf",
+            "executable": "${workspaceRoot}/test/IT/Port/build/port_integration_test.elf",
+            "request": "launch",
+            "type": "cortex-debug",
+            "servertype": "openocd",
+            "device": "STM32F429ZI",
+            "configFiles": [
+                "interface/stlink.cfg",
+                "target/stm32f4x.cfg"
+            ],
+            "svdFile": "${workspaceRoot}/.vscode/STM32F429.svd",
+            "runToEntryPoint": "main",
+            "showDevDebugOutput": "vscode",
+            "interface": "swd",
+            "preLaunchCommands": [
+                "set mem inaccessible-by-default off",
+                "set confirm off",
+                "set pagination off",
+                "set print pretty on"
+            ],
+            "postLaunchCommands": [
+                "monitor reset halt",
+                "load"
+            ],
+            "swoConfig": {
+                "enabled": true,
+                "cpuFrequency": 168000000,
+                "swoFrequency": 2000000,
+                "source": "probe",
+                "decoders": [
+                    {
+                        "label": "ITM Port 0 - Printf",
+                        "type": "console",
+                        "port": 0,
+                        "showOnStartup": true
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Flash STM32F429 Discovery",
+            "cwd": "${workspaceRoot}",
+            "executable": "${workspaceRoot}/build/stm32f4_mcal_demo.elf",
+            "request": "launch",
+            "type": "cortex-debug",
+            "servertype": "openocd",
+            "device": "STM32F429ZI",
+            "configFiles": [
+                "interface/stlink.cfg",
+                "target/stm32f4x.cfg"
+            ],
+            "runToEntryPoint": "main",
+            "showDevDebugOutput": "none",
+            "postLaunchCommands": [
+                "monitor reset halt",
+                "load",
+                "monitor reset run",
+                "quit"
+            ]
+        },
+        {
+            "name": "Attach to STM32F429 (Running)",
+            "cwd": "${workspaceRoot}",
+            "executable": "${workspaceRoot}/build/stm32f4_mcal_demo.elf",
+            "request": "attach",
+            "type": "cortex-debug",
+            "servertype": "openocd",
+            "device": "STM32F429ZI",
+            "configFiles": [
+                "interface/stlink.cfg",
+                "target/stm32f4x.cfg"
+            ],
+            "svdFile": "${workspaceRoot}/.vscode/STM32F429.svd",
+            "showDevDebugOutput": "vscode",
+            "interface": "swd"
+        },
+        {
+            "name": "Debug Current ELF (No Build)",
+            "cwd": "${workspaceRoot}",
+            "executable": "${workspaceRoot}/build/stm32f4_mcal_demo.elf",
+            "request": "launch",
+            "type": "cortex-debug",
+            "servertype": "openocd",
+            "device": "STM32F429ZI",
+            "configFiles": [
+                "interface/stlink.cfg",
+                "target/stm32f4x.cfg"
+            ],
+            "svdFile": "${workspaceRoot}/.vscode/STM32F429.svd",
+            "runToEntryPoint": "main",
+            "showDevDebugOutput": "vscode",
+            "interface": "swd",
+            "preLaunchCommands": [
+                "set mem inaccessible-by-default off",
+                "set confirm off",
+                "set pagination off",
+                "set print pretty on"
+            ],
+            "postLaunchCommands": [
+                "monitor reset halt",
+                "load"
+            ]
+        }
+    ]
+}
