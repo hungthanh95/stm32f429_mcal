@@ -1,0 +1,119 @@
+/**
+ * STM32F4 AUTOSAR MCAL - MCU Driver Header
+ * Copyright (C) 2025 STM32F4 Implementation
+ *
+ * STM32F429 Discovery Board MCU Driver Header based on AUTOSAR principles
+ * Reference: AUTOSAR SWS MCU Driver R22-11
+ */
+#ifndef MCU_H
+#define MCU_H
+
+/* ================================ [ INCLUDES  ] ============================================== */
+#include "Std_Types.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ================================ [ MACROS    ] ============================================== */
+/* Module ID for MCU */
+#define MODULE_ID_MCU                   101U
+
+/* MCU Error Codes */
+#define MCU_E_PARAM_CONFIG              0x0AU
+#define MCU_E_PARAM_CLOCK               0x0BU
+#define MCU_E_PARAM_MODE                0x0CU
+#define MCU_E_PARAM_RAMSECTION          0x0DU
+#define MCU_E_PLL_NOT_LOCKED            0x0EU
+#define MCU_E_UNINIT                    0x0FU
+#define MCU_E_PARAM_POINTER             0x10U
+#define MCU_E_INIT_FAILED               0x11U
+
+/* Reset Reason Values */
+#define MCU_RESET_UNDEFINED             0x00U
+#define MCU_RESET_POWER_ON              0x01U  
+#define MCU_RESET_WATCHDOG              0x02U
+#define MCU_RESET_SOFTWARE              0x03U
+#define MCU_RESET_EXTERNAL              0x04U
+
+/* Clock Source Configuration */
+#define MCU_CLK_SRC_HSI                 0U  /* High Speed Internal (16MHz) */
+#define MCU_CLK_SRC_HSE                 1U  /* High Speed External */  
+#define MCU_CLK_SRC_PLL                 2U  /* Phase Locked Loop */
+
+/* ================================ [ TYPES     ] ============================================== */
+typedef enum {
+    MCU_UNINIT = 0,
+    MCU_INIT
+} Mcu_StatusType;
+
+typedef uint8_t Mcu_ResetType;
+typedef uint8_t Mcu_ClockType;
+
+typedef struct {
+    uint32_t cpuFreq;         /* CPU frequency in Hz */
+    uint32_t ahbFreq;         /* AHB frequency in Hz */
+    uint32_t apb1Freq;        /* APB1 frequency in Hz */
+    uint32_t apb2Freq;        /* APB2 frequency in Hz */
+    uint8_t clockSource;      /* Clock source: HSI, HSE, or PLL */
+    uint8_t pllSource;        /* PLL source: HSI or HSE */
+    uint8_t pllM;             /* PLL M divider */
+    uint16_t pllN;            /* PLL N multiplier */
+    uint8_t pllP;             /* PLL P divider */
+    uint8_t pllQ;             /* PLL Q divider */
+    uint8_t ahbPrescaler;     /* AHB prescaler */
+    uint8_t apb1Prescaler;    /* APB1 prescaler */
+    uint8_t apb2Prescaler;    /* APB2 prescaler */
+} Mcu_ClockConfigType;
+
+typedef struct {
+    const Mcu_ClockConfigType *clockConfigs;
+    uint8_t numOfClockConfigs;
+} Mcu_ConfigType;
+
+/* ================================ [ DECLARES  ] ============================================== */
+extern const Mcu_ConfigType Mcu_Config;
+
+/* ================================ [ DATAS     ] ============================================== */
+
+/* ================================ [ FUNCTIONS ] ============================================== */
+
+/**
+ * @brief Initialize MCU driver
+ * @param ConfigPtr Pointer to MCU configuration
+ */
+void Mcu_Init(const Mcu_ConfigType *ConfigPtr);
+
+/**
+ * @brief Initialize MCU clock
+ * @param ClockSetting Clock configuration ID
+ * @return E_OK: success, E_NOT_OK: failure
+ */
+Std_ReturnType Mcu_InitClock(Mcu_ClockType ClockSetting);
+
+/**
+ * @brief Get reset reason
+ * @return Reset reason
+ */
+Mcu_ResetType Mcu_GetResetReason(void);
+
+/**
+ * @brief Clear reset reason flags
+ */
+void Mcu_ClearResetFlags(void);
+
+/**
+ * @brief Perform microcontroller reset
+ */
+void Mcu_PerformReset(void);
+
+/**
+ * @brief Error Handler
+ */
+void Error_Handler(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* MCU_H */
